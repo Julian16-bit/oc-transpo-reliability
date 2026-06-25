@@ -14,6 +14,20 @@ You can filter by route, time of day, or day of week to see which buses are reli
 
 **Static** - the published GTFS timetable (a zip of CSVs): scheduled stop times for every trip, route definitions, and service calendars.
 
+### Finding real arrivals
+
+The API gives predictions, not confirmations. When a bus serves a stop, it disappears from the feed so the "actual arrival" is the last prediction before it vanishes. But stops also vanish when collection stops, trips cancel, or the feed glitches, leaving stale predictions that look real but aren't.
+
+The fix: keep only stops where the final prediction is within 5 minutes of the last poll time. Plotting this gap shows two populations: a spike at zero (real arrivals where predictions converged) and a plateau extending to the feed's 44-minute horizon (phantom arrivals that never happened). This gate filters out the phantoms.
+
+## Results
+
+Based on nearly 1 million stop observations analyzed using OC Transpo's official on-time standard (1 minute early to 5 minutes late):
+
+- **Overall reliability: 62.8%** with a median delay of 2.4 minutes late, falling short of OC Transpo's published 70% punctuality target for lower-frequency routes.
+
+- **Time of day matters:** Performance varies by 23 percentage points throughout the day. Buses peak at 81.8% on-time at noon, then drop to 58.5% by 5 PM. The afternoon rush hour puts the most pressure on schedule adherence.
+
 ## How it works
 
 1. **Collect real-time data** - [collection.py](collection.py) fetches live bus predictions every 2.5 minutes and stores them in a SQLite database
@@ -62,5 +76,4 @@ The dashboard will open in your browser at `localhost:8501`.
 - **Time patterns** — find out which hours and days have the worst delays
 - **Stop map** — view delay hotspots across the city
 - **Custom filters** — adjust what counts as "on-time" or focus on specific routes
-
 

@@ -11,8 +11,6 @@ DOW_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
 
 st.set_page_config(page_title="OC Transpo Bus Reliability", layout="wide")
 
-
-@st.cache_data
 def load_data(path="results.parquet"):
     df = pd.read_parquet(path)
     df["suspect"] = df["suspect"].astype(bool)
@@ -33,7 +31,7 @@ sel_routes = st.sidebar.multiselect("Routes (blank = all)", routes)
 sel_days = st.sidebar.multiselect("Days of week (blank = all)", DOW_ORDER)
 hr_lo, hr_hi = st.sidebar.slider("Hour of day", 0, 23, (0, 23))
 tp_only = st.sidebar.checkbox("Timepoints only (agency commitments)")
-excl_suspect = st.sidebar.checkbox("Exclude suspect rows (|delay| > 60 min)", True)
+excl_suspect = st.sidebar.checkbox("Exclude suspect rows (delay > 60 min)", True)
 
 st.sidebar.markdown("**On-time window**")
 early = st.sidebar.slider("Allowed minutes early", 0, 5, 1)
@@ -77,7 +75,8 @@ st.subheader("Route leaderboard")
 routes_agg = (f.groupby("route_name")
               .agg(on_time_pct=("on_time", lambda s: round(100 * s.mean(), 1)),
                    median_delay=("delay_min", lambda s: round(s.abs().median(), 1)),
-                   observations=("on_time", "size"))
+                   observations=("on_time", "size"),
+                   trips=("trip_id", "nunique"))
               .reset_index())
 routes_agg = routes_agg[routes_agg["observations"] >= min_obs]
 
@@ -95,7 +94,7 @@ else:
                      x=alt.X("on_time_pct:Q", title="On-time %", scale=alt.Scale(domain=[0, 100])),
                      y=alt.Y("route_name:N", sort="-x", title="Route"),
                      color=alt.Color("on_time_pct:Q", scale=OT_SCALE, legend=None),
-                     tooltip=["route_name", "on_time_pct", "median_delay", "observations"])
+                     tooltip=["route_name", "on_time_pct", "median_delay", "observations", "trips"])
                  .properties(height=320, title=title))
         return chart
 
